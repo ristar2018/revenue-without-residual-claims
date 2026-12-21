@@ -1,11 +1,13 @@
 cff-version: 1.2.0
 message: "If you use this package, please cite the article below."
-title: "Revenue without residual claims: contract boundaries, reporting boundaries and the separation of revenue growth from parent-attributable profit in Chinese tourism listed firms"
+title: "Revenue–profit divergence in China's listed tourism firms: Measurement and accounting decomposition"
 authors:
   - family-names: "Hu"
     given-names: "Mengjie"
     email: "hmj@hist.edu.cn"
 year: 2026
+version: "2.0"
+date-released: "2026-12-21"
 license: MIT
 type: software
 repository-code: "https://github.com/ristar2018/revenue-without-residual-claims"

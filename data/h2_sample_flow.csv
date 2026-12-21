@@ -1,0 +1,7 @@
+﻿step,rule,n,firms,note
+S0,2015-2024 面板全部公司-年,226,24,24 家 × 10 年，含 002627/2017 整份报表缺失行
+S1,有营业收入与归母净利（rq2_decomp 全样本）,225,24,剔除 002627/2017（整份报表缺失）
+S2,A 级（披露完整、报表可比）,157,17,17 家
+S3,A 级 且 net_margin 可算,156,17,剔除 002627/2017
+S4,H2 估计样本：net_margin + da_int + int_burden + impair 齐备,141,17,剔除 int_burden 缺失 15 行（全部 T4 采集缺口）；winsor 5% 不改变样本
+S5,分解 complete-A（四项扣减齐备，无 np_parent 缺失）,140,17,比 S4 少 1 行：603099/2022 归母净利缺失（flag np_parent_missing），分解回退用净利并标 complete=False

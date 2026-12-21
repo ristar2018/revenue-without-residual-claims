@@ -1,0 +1,9 @@
+scope,kind,up_up,up_dn,dn_up,dn_dn,n,div_rate_pct
+A,level,68.0,27,22,53.0,170.0,15.9
+A,growth,50.0,45,19,56.0,170.0,26.5
+A,switch,,45,24,6.0,27.0,15.9
+A,neg_base,43.0,24,6,,,25.3
+all,level,98.0,40,28,74.0,240.0,16.7
+all,growth,70.0,68,27,75.0,240.0,28.3
+all,switch,,68,35,7.0,40.0,16.7
+all,neg_base,67.0,35,7,,,27.9

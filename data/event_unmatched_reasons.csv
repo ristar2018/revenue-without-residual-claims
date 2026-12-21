@@ -1,0 +1,9 @@
+﻿event_type,match_reason,n
+aligned_growth,t:da_from_cf;int_missing | t-1:da_from_cf;int_missing,4
+divergence,t:da_from_cf;int_missing | t-1:da_from_cf;int_missing,3
+aligned_growth,t:da_from_cf;int_missing,2
+aligned_growth,t-1:da_from_cf;int_missing,2
+divergence,t-1:da_from_cf;int_missing,2
+aligned_growth,t-1:np_parent_missing;da_from_cf,1
+aligned_growth,t:np_parent_missing;da_from_cf,1
+divergence,t:np_parent_missing;da_from_cf,1

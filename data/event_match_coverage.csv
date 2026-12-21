@@ -1,0 +1,9 @@
+﻿step,n,note
+S0_consecutive_pairs,200,相邻年度对（year-year_l==1）
+S1_revenue_growth,114,d_revenue>0
+S2_divergence,30,d_revenue>0 且 d_np_parent<0
+S3_aligned_growth,84,d_revenue>0 且 d_np_parent>=0
+S4_matched_divergence,24,两年 complete
+S5_matched_aligned,74,两年 complete
+S6_matched_A2_divergence,17,两年 tier A 且 complete
+S7_matched_A2_aligned,47,两年 tier A 且 complete

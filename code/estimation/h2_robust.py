@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Inference robustness for the H2 main test (reviewer point 9: only 17 firm clusters).
+"""H2 主检验的推断稳健性（审稿人主要问题 9：17 个企业簇太少）。
 
-The specification tested is identical to build_h2.py:
+被检验的规格与 build_h2.py 完全一致：
     net_margin ~ da_int + int_burden + impair
-    firm fixed effects + year fixed effects (LSDV), +/-5 winsorisation at both ends, 17 A-level firms
-Baseline: firm-clustered robust standard errors (CR1)
+    企业固定效应 + 年份固定效应（LSDV），两端 ±5 缩尾，A 级 17 家
+基准：按企业聚类稳健标准误（CR1）
 
-Four additional inference routes:
-  (1) CR2 (Imbens-Kolesar bias-reduced linearisation) standard errors
-  (2) wild cluster bootstrap-t, Rademacher weights, 999 replications, null imposed (WCR)
-  (3) leave-one-firm-out (17 runs), to see whether the coefficient range and significance are driven by one firm
-  (4) main specification with capex_int added (rules out the 'scale of capital expenditure' alternative)
+四项补充推断：
+  (1) CR2（Imbens–Kolesár 偏差修正线性化）标准误
+  (2) wild cluster bootstrap-t，Rademacher 权重，999 次，施加原假设（WCR）
+  (3) 逐家 leave-one-firm-out（17 次），看系数区间与显著性是否由单家驱动
+  (4) 主规格加 capex_int 控制（排除"资本开支规模"这一竞争解释）
 
-Output: data/h2_robust.csv
-Exit code: 0 normal; 1 missing input
+输出：data/h2_robust.csv
+退出码：0 正常；1 输入缺失
 """
 from __future__ import annotations
 
@@ -24,7 +24,14 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-ROOT = Path(__file__).resolve().parent.parent
+def _data_root(start):
+    for q in [start] + list(start.parents):
+        if (q / "data").is_dir():
+            return q
+    raise SystemExit("data/ directory not found above %s" % start)
+
+
+ROOT = _data_root(Path(__file__).resolve().parent)
 PANEL = ROOT / "data" / "h2_panel.csv"
 OUT = ROOT / "data" / "h2_robust.csv"
 
@@ -47,7 +54,7 @@ def load_rows(add_capex: bool = False):
 
 
 def design(df: pd.DataFrame, indep: list[str]):
-    """LSDV: constant + regressors + firm dummies (first firm dropped) + year dummies (first year dropped)."""
+    """LSDV：常数 + indep + 企业虚拟（去掉第一家）+ 年份虚拟（去掉第一年）。"""
     firms = sorted(df.code.unique())
     years = sorted(df.year.unique())
     D = []
@@ -63,8 +70,8 @@ def design(df: pd.DataFrame, indep: list[str]):
 
 
 def cr1_se(X: np.ndarray, u: np.ndarray, groups: list[str], small_sample: bool = True) -> np.ndarray:
-    """CR1 clustered robust standard errors; with small_sample=True the statsmodels correction
-    sqrt(G/(G-1) * (n-1)/(n-k)) is applied so that the standard errors match the manuscript digit by digit."""
+    """CR1 聚类稳健标准误；small_sample=True 时乘 statsmodels 同款校正
+    sqrt(G/(G-1) * (n-1)/(n-k))，以便与稿件中的 se 逐位对齐。"""
     XtX_inv = np.linalg.pinv(X.T @ X)
     meat = np.zeros((X.shape[1], X.shape[1]))
     g = np.array(groups)
@@ -81,7 +88,7 @@ def cr1_se(X: np.ndarray, u: np.ndarray, groups: list[str], small_sample: bool =
 
 
 def cr2_se(X: np.ndarray, u: np.ndarray, groups: list[str]) -> np.ndarray:
-    """Imbens-Kolesar CR2: residuals adjusted by (I - H_gg)^{-1/2} for each cluster."""
+    """Imbens–Kolesár CR2：对每个簇用 (I − H_gg)^{-1/2} 调整残差。"""
     XtX_inv = np.linalg.pinv(X.T @ X)
     meat = np.zeros((X.shape[1], X.shape[1]))
     g = np.array(groups)
@@ -104,12 +111,12 @@ def ols(y: np.ndarray, X: np.ndarray):
 
 
 def wild_bootstrap(y, X, groups, j: int, t_obs: float, reps: int = REPS, seed: int = SEED):
-    """Wild cluster bootstrap-t with the null imposed (WCR), Rademacher weights."""
+    """施加原假设的 wild cluster bootstrap-t（WCR），Rademacher 权重。"""
     rng = np.random.default_rng(seed)
     keep = [k for k in range(X.shape[1]) if k != j]
     Xr = X[:, keep]
     br, _ = ols(y, Xr)
-    ur = y - Xr @ br                       # constrained residuals
+    ur = y - Xr @ br                       # 受约束残差
     g = np.array(groups)
     uniq = np.unique(g)
     cnt = 0
@@ -131,7 +138,7 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if not PANEL.exists():
-        print("missing input:", PANEL)
+        print("缺输入:", PANEL)
         return 1
 
     df, indep = load_rows()
@@ -142,16 +149,16 @@ def main() -> int:
     names = ["const"] + indep + ["FE"]
     out = []
 
-    print(f"[baseline] n={len(y)}  firms={df.code.nunique()}  parameters={X.shape[1]}")
-    print(f"{'variable':12s} {'coef':>9s} {'CR1 se':>8s} {'t':>7s} {'p':>7s} {'CR2 se':>8s} {'t':>7s}")
+    print(f"[基准] n={len(y)}  企业={df.code.nunique()}  参数={X.shape[1]}")
+    print(f"{'变量':12s} {'系数':>9s} {'CR1 se':>8s} {'t':>7s} {'p':>7s} {'CR2 se':>8s} {'t':>7s}")
     from scipy import stats as st
     G = df.code.nunique()
     for k, v in enumerate(indep, start=1):
         t1 = b[k] / se1[k]
         t2 = b[k] / se2[k]
         dfree = G - 1
-        p1 = 2 * (1 - st.norm.cdf(abs(t1)))          # manuscript convention: normal approximation
-        p1t = 2 * (1 - st.t.cdf(abs(t1), dfree))     # more conservative: t(G-1)
+        p1 = 2 * (1 - st.norm.cdf(abs(t1)))          # 稿件口径：正态近似
+        p1t = 2 * (1 - st.t.cdf(abs(t1), dfree))     # 更保守：t(G−1)
         p2 = 2 * (1 - st.t.cdf(abs(t2), dfree))
         print(f"{v:12s} {b[k]:+9.4f} {se1[k]:8.4f} {t1:+7.3f} {p1:7.4f} "
               f"(t16 {p1t:6.4f})  {se2[k]:8.4f} {t2:+7.3f} ({p2:.4f})")
@@ -162,7 +169,7 @@ def main() -> int:
         out.append(dict(test="CR2", var=v, coef=round(b[k], 4), se=round(se2[k], 4),
                         t=round(t2, 3), p=round(p2, 4), n=len(y), G=G))
 
-    print("\n[wild cluster bootstrap-t] 999 replications, Rademacher weights, null imposed")
+    print("\n[wild cluster bootstrap-t] 999 次，Rademacher，施加原假设")
     for k, v in enumerate(indep, start=1):
         t1 = b[k] / se1[k]
         p_wb = wild_bootstrap(y, X, groups, k, t1)
@@ -171,7 +178,7 @@ def main() -> int:
                         se=round(se1[k], 4), t=round(t1, 3), p=round(p_wb, 3),
                         n=len(y), G=G))
 
-    print("\n[leave-one-firm-out] 17 runs")
+    print("\n[leave-one-firm-out] 17 次")
     for k, v in enumerate(indep, start=1):
         ests, sig = [], 0
         for c in sorted(df.code.unique()):
@@ -184,15 +191,15 @@ def main() -> int:
             if abs(tt) >= 2.0:
                 sig += 1
         ests = np.array(ests)
-        print(f"  {v:12s} range[{ests.min():+.4f}, {ests.max():+.4f}]  "
-              f"median {np.median(ests):+.4f}  same sign {int((np.sign(ests) == np.sign(b[k])).sum())}/17  "
-              f"rounds with |t|>=2: {sig}/17")
+        print(f"  {v:12s} 区间[{ests.min():+.4f}, {ests.max():+.4f}]  "
+              f"中位 {np.median(ests):+.4f}  同号 {int((np.sign(ests) == np.sign(b[k])).sum())}/17  "
+              f"|t|>=2 的轮数 {sig}/17")
         out.append(dict(test="leave_one_firm_out", var=v, coef=round(float(np.median(ests)), 4),
                         se="", t="", p=f"{sig}/17", n=len(y) - 6, G=G - 1))
         out.append(dict(test="loo_range", var=v, coef=round(float(ests.min()), 4),
                         se=round(float(ests.max()), 4), t="", p="", n=len(y), G=G))
 
-    print("\n[with capex_int added as a control]")
+    print("\n[加 capex_int 控制]")
     df2, indep2 = load_rows(add_capex=True)
     y2, X2, g2 = design(df2, indep2)
     b2, u2 = ols(y2, X2)
@@ -206,12 +213,12 @@ def main() -> int:
         out.append(dict(test="with_capex_control", var=v, coef=round(b2[k], 4), se=round(se2b[k], 4),
                         t=round(t2, 3), p=round(p2, 4), n=len(y2), G=G))
 
-    print("\n[split samples] the new financial instruments and new leasing standards took effect in 2019, so measurement is not comparable across the break")
+    print("\n[分期估计] 2019 年新金融工具/新租赁准则施行，计量口径前后不可比")
     for tag, lo, hi in (("2015-2018", "2015", "2018"), ("2019-2024", "2019", "2024"),
                         ("全期", "2015", "2024")):
         sub = df[(df.year >= lo) & (df.year <= hi)]
         if len(sub) < 40:
-            print(f"  {tag}: n={len(sub)} too small")
+            print(f"  {tag}: n={len(sub)} 太少")
             continue
         ys, Xs, gs = design(sub, indep)
         bs, us = ols(ys, Xs)
@@ -223,10 +230,10 @@ def main() -> int:
             parts.append(f"{v}={bs[k]:+.3f}(t={tk:+.2f},p={pk:.3f})")
             out.append(dict(test=f"period_{tag}", var=v, coef=round(bs[k], 4), se=round(ses[k], 4),
                             t=round(tk, 3), p=round(pk, 4), n=len(ys), G=sub.code.nunique()))
-        print(f"  {tag}: n={len(ys)} firms={sub.code.nunique()}  " + "  ".join(parts))
+        print(f"  {tag}: n={len(ys)} 企业={sub.code.nunique()}  " + "  ".join(parts))
 
     pd.DataFrame(out).to_csv(OUT, index=False, encoding="utf-8-sig")
-    print("\nwrote", OUT.relative_to(ROOT))
+    print("\n写出", OUT.relative_to(ROOT))
     return 0
 
 
