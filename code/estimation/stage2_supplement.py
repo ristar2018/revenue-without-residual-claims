@@ -131,6 +131,9 @@ def reg_checks():
     da_cols = [c for c in ["dep_fa", "am_ia", "am_lt"] if c in m.columns]
     m["da_amt"] = m[da_cols].sum(axis=1, skipna=True)
     m["int_amt"] = m["int_exp"].abs()
+    # 减值两行按 0 计：某行未披露即视为零余额，不是对缺失输入的插补（docs/MISSING_DATA.md）。
+    # 缺 credit_imp 多为 2019 年前无该行（T1），缺 asset_imp 多为零（T2）；
+    # rq2_decomp.csv / h2_panel.csv 的 impair 列同此口径，由 checks/verify_numbers_v2.py 校验。
     m["imp_amt"] = m["asset_imp"].abs().fillna(0) + m["credit_imp"].abs().fillna(0)
     m["adj_check"] = (m.net_profit + m.int_amt + m.imp_amt + m.da_amt) / m.revenue_fin
     m["adj_check_npp"] = (m.np_parent + m.int_amt + m.imp_amt + m.da_amt) / m.revenue_fin

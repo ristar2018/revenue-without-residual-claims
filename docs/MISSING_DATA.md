@@ -97,12 +97,15 @@ The impairment burden adds the two impairment lines of the income statement,
 zero. The convention follows the classification above: an absent `credit_imp` is mostly T1
 (the separate credit impairment line did not exist before the 2019 reporting year) and an
 absent `asset_imp` is mostly T2 (a zero balance). Within the 140 estimation records, 60 have
-one of the two lines absent (47 `credit_imp`, 13 `asset_imp`) and none has both absent. The
-convention is visible in `code/estimation/stage2_supplement.py`
-(`asset_imp.abs().fillna(0) + credit_imp.abs().fillna(0)`). Section 5.4 of the manuscript
-describes the complete-case rule and states that the frequently missing balance sheet items
-did not constrain the ratios; the treatment of the two impairment lines as zero is an
-additional convention of the impairment ratio rather than of the sample rule.
+one of the two lines absent (47 `credit_imp`, 13 `asset_imp`) and none has both absent; over
+the 225 records with a computable net margin the count is 96 (81 `credit_imp`, 15
+`asset_imp`). The convention is visible in `code/estimation/stage2_supplement.py`
+(`asset_imp.abs().fillna(0) + credit_imp.abs().fillna(0)`) and is the one behind the
+`impair` column of `rq2_decomp.csv` and `h2_panel.csv`; `checks/verify_numbers_v2.py`
+recomputes the ratio from `fin_panel_clean.csv` and confirms both columns against it. Section
+5.4 of the manuscript describes the complete-case rule and states that the frequently missing
+balance sheet items did not constrain the ratios; the treatment of the two impairment lines
+as zero is an additional convention of the impairment ratio rather than of the sample rule.
 
 ## Complete-case rule
 

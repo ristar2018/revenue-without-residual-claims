@@ -417,7 +417,7 @@ Rows: 120. Columns: 8. Status: v1.6 leftover. Writer: code/verify_fin.py.
 
 ## `h2_miss_sensitivity.csv`
 
-v1.6 zero-fill sensitivity: baseline drop-missing against setting T1 and T2 items to zero. Not used in v2, where no value is imputed.
+v1.6 zero-fill sensitivity: baseline drop-missing against setting T1 and T2 items to zero. Not used in v2, which drops incomplete firm-years instead; the only items counted as zero are the two impairment lines (see `docs/MISSING_DATA.md`).
 
 Rows: 2. Columns: 13. Status: v1.6 leftover. Writer: not deposited (`tools/miss_typology.py` in the working tree).
 

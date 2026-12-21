@@ -77,7 +77,7 @@ Python 3.14.6 with pandas, numpy, scipy, statsmodels, scikit-learn and matplotli
 repository root; every script locates `data/` on its own.
 
 ```
-python checks/verify_numbers_v2.py     # read-only: 167 numeric checks on data/
+python checks/verify_numbers_v2.py     # read-only: 178 numeric checks on data/
 python code/rq1_stats.py               # divergence counts under both criteria -> data/rq1_stats.csv
 python code/rq3_stats.py               # contract descriptives -> data/rq3_*.csv
 python code/build_clean.py             # rebuild data/fin_panel_clean.csv from fin_panel.csv + stage-0 ledgers
@@ -119,6 +119,10 @@ reproduce the estimates.
   freedom, wild cluster bootstrap with 999 replications and the null imposed, seed 20261112.
 * No imputation: missing items are left missing and the affected firm-years are dropped, with
   the resulting sample flow reported in `data/h2_sample_flow.csv` and `docs/MISSING_DATA.md`.
+  One convention sits beside that rule: the impairment burden adds `asset_imp` and `credit_imp`
+  in absolute value and an absent line counts as zero (an absent `credit_imp` is mostly the
+  pre-2019 line that did not exist yet, an absent `asset_imp` mostly a zero balance). It is
+  spelled out in `docs/MISSING_DATA.md` and checked by `checks/verify_numbers_v2.py`.
 
 ## Data files
 

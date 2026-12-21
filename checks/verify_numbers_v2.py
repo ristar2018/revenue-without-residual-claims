@@ -143,6 +143,19 @@ for step, n, firms in [("S0", 226, 24), ("S1", 225, 24), ("S2", 157, 17),
     check("flow.%s.n" % step, r.n.iloc[0], n)
     check("flow.%s.firms" % step, r.firms.iloc[0], firms)
 
+# ==================================================== missing-data classification
+# The T5 rule of docs/MISSING_DATA.md is a rule on the record (13 or more of the 28 items
+# absent in one firm-year), so the class is counted here from the record table rather than
+# read off the manuscript: four records meet it, one of which lacks the whole statement.
+mrc = read_csv("miss_rowclass.csv")
+mty = read_csv("miss_typology.csv")
+check("miss.records", len(mrc), 225)
+check("miss.items", len(mty), 28)
+check("miss.t5_records", int((mrc.n_miss >= 13).sum()), 4)
+check("miss.t5_wholly_absent", int((mrc.n_miss >= 28).sum()), 1)
+check("miss.cells", int(mty.n_missing.sum()), 1421)
+check("miss.cells_agree", int(mty.n_missing.sum()), int(mrc.n_miss.sum()))
+
 # ============================================================ event matching
 cov = read_csv("event_match_coverage.csv")
 cov = cov.set_index(cov.columns[0])
@@ -197,6 +210,26 @@ check("t3.deductions.0", d0, 20.94, 0.02)
 check("t3.deductions.1", d1, 40.33, 0.02)
 check("t3.net_change", round(b1.net_margin.mean() * 100 - b0.net_margin.mean() * 100, 2),
       -27.25, 0.03)
+
+# ================================================ impairment lines counted as zero
+# The impairment burden is (|asset_imp| + |credit_imp|) / revenue with an absent line
+# contributing zero (docs/MISSING_DATA.md).  Checked here so the convention stays
+# attached to the frozen ratios: an absent line is a zero balance, not an imputed input.
+fin = read_csv("fin_panel_clean.csv")
+imp_cols = fin[["code", "year", "asset_imp", "credit_imp"]]
+mrg = rq.merge(imp_cols, on=["code", "year"], how="left")
+imp_re = (mrg["asset_imp"].abs().fillna(0) + mrg["credit_imp"].abs().fillna(0)) / mrg["revenue"]
+check("impair.zero_fill_max_absdiff", (mrg["impair"] - imp_re).abs().max(), 0.0, 1e-9)
+cz = comp.merge(imp_cols, on=["code", "year"], how="left")
+check("impair.zero_fill_rows_n140",
+      int((cz["asset_imp"].isna() | cz["credit_imp"].isna()).sum()), 60)
+check("impair.zero_fill_rows_n225",
+      int((mrg["asset_imp"].isna() | mrg["credit_imp"].isna()).sum()), 96)
+check("impair.both_absent_n140",
+      int((cz["asset_imp"].isna() & cz["credit_imp"].isna()).sum()), 0)
+h2z = read_csv("h2_panel.csv").merge(imp_cols, on=["code", "year"], how="left")
+imp_h2 = (h2z["asset_imp"].abs().fillna(0) + h2z["credit_imp"].abs().fillna(0)) / h2z["revenue"]
+check("impair.h2_zero_fill_max_absdiff", (h2z["impair"] - imp_h2).abs().max(), 0.0, 1e-5)
 
 # =============================================================== Table 4
 rob = read_csv("stage5_robust_n140.csv")
