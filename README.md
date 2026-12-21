@@ -1,7 +1,7 @@
 # revenue-without-residual-claims
 
 Replication package for the study reported in *Revenue–profit divergence in China's listed
-tourism firms: Measurement and accounting decomposition* (submitted to *Tourism Economics*).
+tourism firms: Measurement and accounting decomposition* .
 
 The paper measures how often revenue rises while profit attributable to the parent falls in
 China's listed tourism firms, whose operating rights are defined by concession and
@@ -65,7 +65,7 @@ coefficient-versus-−1 tests, Appendix Table A1, the RQ3 descriptives).
 repository first if you want to re-run them. Each locates the repository root by walking up
 to the folder that contains `data/`.
 
-The underlying annual reports are public filings distributed by CNINFO (巨潮资讯). They are
+The underlying annual reports are public filings distributed by CNINFO . They are
 not redistributed here; `code/collect_w1.py` retrieves them from the public endpoint and
 `data/pdf_manifest.csv` records the exact documents used. The year-by-year coding of the
 contract clauses and of the statement items is documented in `docs/`.
@@ -193,6 +193,3 @@ which v2 dropped (no imputation).
 
 Code: MIT (`LICENSE`). Data and documentation: CC BY 4.0 (`LICENSE-DATA`).
 
-## Contact
-
-Mengjie Hu, hmj@hist.edu.cn
