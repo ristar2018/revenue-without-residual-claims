@@ -123,9 +123,9 @@ def main() -> int:
     # step 1: reproduce Table 5 column (1) joint equation and Table A7
     rep = run(df, "net_margin", MAIN, "joint")
     show(rep, "Step 1 - Table 5 column (1) as estimated (three regressors entered jointly); dep = net margin")
-    # F4（2026-12-21）：原 Table A7 硬编码期望值来自 v1 面板（F1/F2 修数前，n=115），已失效。
-    # 改为可复算的校验：与 data/h2_results.csv 的 "A级|net_margin|负担流量" 行交叉一致；
-    # v1 旧值仅作参考打印，不再作为停止条件。
+    # F4 (2026-12-21): the hard-coded expected values formerly used for Table A7 came from the v1 panel (before the F1/F2 restatement, n=115) and are obsolete.
+    # Replaced by a recomputable check: cross-agree with the corresponding spec row of data/h2_results.csv;
+    # the old v1 values are printed for reference only and are no longer a stopping condition.
     V1 = {"da_int": (1.318, 0.496, 0.008),
           "int_burden": (-3.772, 1.901, 0.047),
           "impair": (-1.413, 0.647, 0.029)}
@@ -140,7 +140,7 @@ def main() -> int:
         print(f"  cross-check h2_results {r['var']:12s}: {'OK' if good else 'MISMATCH'} "
               f"op_layer={got:+.3f} h2_results={refv:+.3f}")
         v1 = V1[r["var"]]
-        print(f"    [info] v1(已废弃, n=115) coef={v1[0]:+.3f} se={v1[1]:.3f} p={v1[2]:.3f}  Δcoef={got - v1[0]:+.3f}")
+        print(f"    [info] v1 (retired, n=115) coef={v1[0]:+.3f} se={v1[1]:.3f} p={v1[2]:.3f}  delta_coef={got - v1[0]:+.3f}")
     rep_single = []
     for v in MAIN:
         rep_single += run(df, "net_margin", [v], "single")
@@ -148,7 +148,7 @@ def main() -> int:
     rep_cfo = run(df, "cfo_margin", MAIN, "joint")
     show(rep_cfo, "Step 1c - Table 5 column (2) as estimated (joint); dep = operating cash-flow margin")
     if not ok:
-        print("h2_op_layer 与 h2_results 不一致 -- stop.")
+        print("h2_op_layer and h2_results disagree -- stop.")
         return 1
 
     # step 2: operating-layer margin as dependent variable

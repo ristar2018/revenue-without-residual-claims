@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""2026-11-25 复编复核落地补丁（博导批准）：
-① 600706 三行 counterparty 改披露全称「西安曲江新区事业资产管理中心」
-   （原文 p4 释义与 p35/p36 表格列；正文简称「曲江社会事业中心（已更名为：资产管理中心）」移入 note）
-② 000888 39 条 pricing 由「见附注」补编为附注说明段 verbatim 公式
-   （协议 A3 L749：通读合同说明与附注上下文；L749 末句：说明段已披露计费方式即非 not disclosed）
-note 与 parse_flag 均留痕。用法：python tools/patch_pricing_notes_20261125.py [--dry-run]
+"""Patch landing the 2026-11-25 re-check of the compiled dataset (approved by the supervisor):
+(1) 600706: three counterparty rows now carry the full disclosed name (the Qujiang New District public-institution asset management centre, Xi'an);
+    the short form used in the main text, with its parenthetical renaming note, moves into note (sources: p4 definition, p35/p36 table column)
+(2) 000888: 39 pricing entries completed from the cross-reference to the notes into the verbatim formula of the notes narrative
+    (protocol A3 L749: read the contract notes and the surrounding narrative; per the last sentence of L749, a narrative that discloses the fee basis is not "not disclosed")
+note and parse_flag both keep a trace. Usage: python tools/patch_pricing_notes_20261125.py [--dry-run]
 """
 import csv, os, re, sys
 
@@ -30,7 +30,7 @@ def norm(s: str) -> str:
 
 
 def explain_segments(pdf_path: str):
-    """返回 (seq, seg) 列表；seg 为该份报告说明段三条 verbatim 文本。"""
+    """Return a list of (seq, seg); seg is the three verbatim texts of the notes narrative in that report."""
     import pymupdf as fitz
     doc = fitz.open(pdf_path)
     hit = None
@@ -60,7 +60,7 @@ def explain_segments(pdf_path: str):
         m = re.search(pat, tail)
         if m:
             pos = m.start()
-            # 回退到编号前缀（（1）／1）／①／备注1：），保证 verbatim 含编号
+            # back off to the numbering prefix (enumerated marker), so the verbatim text keeps its number
             window = tail[max(0, pos - 30): pos]
             cands = list(re.finditer(r"（\d）|\d）|[①②③]|备注\s*\d\s*[：:]", window))
             if cands and len(window[cands[-1].end():]) <= 6:
@@ -88,7 +88,7 @@ def main():
     cache = {}
 
     for r in rows:
-        # ① 600706 名称
+        # (1) 600706 name
         if r["code"] == "600706" and NAME_BAD in r["counterparty"]:
             old = r["counterparty"]
             moved = ""
@@ -103,7 +103,7 @@ def main():
             n_name += 1
             print(f"[name] {r['year']}{r['kind']} p{r['page']}r{r['rec']}: {old[:34]}... -> {NAME_OK}")
 
-        # ② 000888 pricing 补编
+        # (2) 000888 pricing completion
         if r["code"] == "000888" and r["pricing"].strip() == "见附注":
             key = f"{r['year']}{r['kind']}"
             if key not in cache:
@@ -121,11 +121,11 @@ def main():
                 n_price += 1
                 print(f"[pricing] {key} p{r['page']}r{r['rec']} #{tag}: {seg[:66]}...")
             else:
-                print(f"[MISS] {key} p{r['page']}r{r['rec']} cp={cp} —— 未匹配，保持原值", file=sys.stderr)
+                print(f"[MISS] {key} p{r['page']}r{r['rec']} cp={cp} -- no match, value left unchanged", file=sys.stderr)
 
-    print(f"\n== summary == 名称修正 {n_name} 条；pricing 补编 {n_price} 条；总条数 {len(rows)}")
+    print(f"\n== summary == name fixes {n_name}; pricing completions {n_price}; total rows {len(rows)}")
     if DRY:
-        print("[dry-run] 未写盘")
+        print("[dry-run] nothing written")
         return
     with open(SRC, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=cols)

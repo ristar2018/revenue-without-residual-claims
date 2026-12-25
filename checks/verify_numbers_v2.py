@@ -1,4 +1,4 @@
-"""In-package number verification for the v2 replication package.
+"""In-package number verification for the v3 replication package.
 
 Every check reads a file inside this package, recomputes a quantity, and
 compares it with the frozen value reported in the manuscript tables.
@@ -81,6 +81,11 @@ check("t1.amt.up_dn", amt_up_dn, 40)
 check("t1.amt.dn_up", ((q.dr <= 0) & (q.dn >= 0)).sum(), 28)
 check("t1.amt.dn_dn", ((q.dr <= 0) & (q.dn < 0)).sum(), 74)
 check("t1.amt.share", round(amt_up_dn / len(q) * 100, 1), 16.7)
+for tier, div, pct in [("A", 27, 15.9), ("B", 7, 17.5), ("C", 6, 20.0)]:
+    sub = q[q.tier == tier]
+    d = int(((sub.dr > 0) & (sub.dn < 0)).sum())
+    check("t1.amt.%s.div" % tier, d, div)
+    check("t1.amt.%s.pct" % tier, round(d / len(sub) * 100, 1), pct)
 
 # Panel B -- rate-sign classification
 rate_up_dn = int(((g.g_rev > 0) & (g.g_np < 0)).sum())
@@ -114,6 +119,9 @@ check("t1.cross.amt_only", int((~rate_d & amt_d).sum()), 7)
 check("t1.cross.neither", int((~rate_d & ~amt_d).sum()), 165)
 # 75/240 = 31.25%, printed as 31.3 in the manuscript (round half up)
 check("t1.cross.either_pct", round((rate_d | amt_d).sum() / len(m) * 100 + 1e-9, 1), 31.3)
+# firm-years the monetary-first rule reclassifies relative to the growth-rate rule (abstract: 42, 17.5%)
+check("t1.reclass.total", int((rate_d ^ amt_d).sum()), 42)
+check("t1.reclass.pct", round((rate_d ^ amt_d).sum() / len(m) * 100 + 1e-9, 1), 17.5)
 ma = m[m.tier == "A"]
 rA = (ma.g_rev > 0) & (ma.g_np < 0)
 aA = (ma.dr > 0) & (ma.dn < 0)
@@ -173,6 +181,10 @@ check("bridge.aligned", int((br.event_type == "aligned_growth").sum()), 74)
 div = br[br.event_type == "divergence"]
 check("bridge.firms", div.code.nunique(), 15)
 check("bridge.tierA", int((div.tier == "A").sum()), 17)
+# total profit change across the 24 matched divergence events, in CNY billions, and the
+# share of that total carried by the single largest event (abstract: 11.31 bn, 78.6%)
+check("bridge.div.sum_np_bn", round(-div.d_np_parent.sum() / 1e9, 2), 11.31)
+check("bridge.div.top_share_pct", round(-div.d_np_parent.min() / -div.d_np_parent.sum() * 100, 1), 78.6)
 
 sm = read_csv("event_accounting_summary.csv")
 dm = sm[(sm.event_type == "divergence") & (sm.stat == "mean")].iloc[0]
@@ -180,11 +192,11 @@ am = sm[(sm.event_type == "aligned_growth") & (sm.stat == "mean")].iloc[0]
 check("summary.div.n", dm.n, 24)
 check("summary.div.d_revenue", dm.d_revenue, 10.8306, 0.001)
 check("summary.div.d_np_parent", dm.d_np_parent, -4.7124, 0.001)
-check("summary.div.d_adj", dm.d_adj, -2.2101, 0.001)
+check("summary.div.d_adj", dm.d_adj, -1.9922, 0.001)
 check("summary.aligned.n", am.n, 74)
 check("summary.aligned.d_revenue", am.d_revenue, 12.4640, 0.001)
 check("summary.aligned.d_np_parent", am.d_np_parent, 2.5820, 0.001)
-check("summary.aligned.d_adj", am.d_adj, 3.2226, 0.001)
+check("summary.aligned.d_adj", am.d_adj, 3.2658, 0.001)
 
 # =============================================================== Table 3
 rq = read_csv("rq2_decomp.csv")
@@ -202,12 +214,12 @@ check("t3.n0", len(b0), 57)
 check("t3.n1", len(b1), 69)
 check("t3.net_margin.0", round(b0.net_margin.mean() * 100, 2), 7.33, 0.01)
 check("t3.net_margin.1", round(b1.net_margin.mean() * 100, 2), -19.93, 0.01)
-check("t3.adj_margin.0", round(b0.adj_margin.mean() * 100, 2), 28.27, 0.01)
-check("t3.adj_margin.1", round(b1.adj_margin.mean() * 100, 2), 20.40, 0.01)
+check("t3.adj_margin.0", round(b0.adj_margin.mean() * 100, 2), 29.54, 0.01)
+check("t3.adj_margin.1", round(b1.adj_margin.mean() * 100, 2), 23.30, 0.01)
 d0 = round(b0.adj_margin.mean() * 100 - b0.net_margin.mean() * 100, 2)
 d1 = round(b1.adj_margin.mean() * 100 - b1.net_margin.mean() * 100, 2)
-check("t3.deductions.0", d0, 20.94, 0.02)
-check("t3.deductions.1", d1, 40.33, 0.02)
+check("t3.deductions.0", d0, 22.22, 0.02)
+check("t3.deductions.1", d1, 43.23, 0.02)
 check("t3.net_change", round(b1.net_margin.mean() * 100 - b0.net_margin.mean() * 100, 2),
       -27.25, 0.03)
 
@@ -233,30 +245,37 @@ check("impair.h2_zero_fill_max_absdiff", (h2z["impair"] - imp_h2).abs().max(), 0
 
 # =============================================================== Table 4
 rob = read_csv("stage5_robust_n140.csv")
-check("t4.rows", len(rob), 79)
+check("t4.rows", len(rob), 82)
 base = rob[rob.tag == "baseline"].set_index("var")
-check("t4.base.da_int.coef", base.loc["da_int", "coef"], -1.0815, 0.0005)
-check("t4.base.da_int.se", base.loc["da_int", "se"], 0.3973, 0.0005)
-check("t4.base.da_int.t", base.loc["da_int", "t"], -2.7222, 0.005)
-check("t4.base.da_int.p_boot", base.loc["da_int", "p_boot"], 0.0)
-check("t4.base.int_burden.coef", base.loc["int_burden", "coef"], -2.5532, 0.0005)
-check("t4.base.impair.coef", base.loc["impair", "coef"], -1.0375, 0.0005)
+check("t4.base.da_int.coef", base.loc["da_int", "coef"], -1.1483, 0.0005)
+check("t4.base.da_int.se", base.loc["da_int", "se"], 0.4660, 0.0005)
+check("t4.base.da_int.t", base.loc["da_int", "t"], -2.4643, 0.005)
+check("t4.base.da_int.p_boot", base.loc["da_int", "p_boot"], 0.001001, 0.0005)
+check("t4.base.int_burden.coef", base.loc["int_burden", "coef"], -2.4483, 0.0005)
+check("t4.base.impair.coef", base.loc["impair", "coef"], -1.0426, 0.0005)
 check("t4.base.n", base.loc["da_int", "n"], 140)
 check("t4.base.G", base.loc["da_int", "G"], 17)
-for tag, n, G, coef in [("drop_2022", 125, 17, -1.213819), ("with_capex", 140, 17, -1.011749),
-                        ("all_tier", 208, 24, -1.409928),
-                        ("all_tier_excl_603099_2022", 207, 24, -1.422988),
-                        ("drop_300144_000430", 120, 15, -1.615661)]:
+for tag, n, G, coef in [("drop_2022", 125, 17, -1.4695), ("with_capex", 140, 17, -1.0923),
+                        ("all_tier", 208, 24, -1.4758),
+                        ("all_tier_excl_603099_2022", 207, 24, -1.4779),
+                        ("all_tier_complete", 206, 24, -1.4750),
+                        ("drop_300144_000430", 120, 15, -1.9477)]:
     r = rob[(rob.tag == tag) & (rob["var"] == "da_int")].iloc[0]
     check("t4.%s.n" % tag, r.n, n)
     check("t4.%s.G" % tag, r.G, G)
     check("t4.%s.coef" % tag, r.coef, coef, 0.0005)
 
+# Table 4 last row: strict complete-case subsample (rq2_decomp.complete == True)
+for v, c, p in [("int_burden", -1.1981, 0.1942), ("impair", -1.0084, 0.0)]:
+    r = rob[(rob.tag == "all_tier_complete") & (rob["var"] == v)].iloc[0]
+    check("t4.all_tier_complete.%s.coef" % v, r.coef, c, 0.0005)
+    check("t4.all_tier_complete.%s.p_normal" % v, r.p_normal, p, 0.0005)
+
 loo = rob[(rob.tag.str.startswith("loo_drop_")) & (rob["var"] == "da_int")]
 check("t4.loo.fits", len(loo), 17)
 check("t4.loo.all_negative", int((loo.coef < 0).sum()), 17)
-check("t4.loo.min", loo.coef.min(), -1.495506, 0.0005)
-check("t4.loo.max", loo.coef.max(), -0.923527, 0.0005)
+check("t4.loo.min", loo.coef.min(), -1.7461, 0.0005)
+check("t4.loo.max", loo.coef.max(), -0.9818, 0.0005)
 
 # ================================== independent re-estimation of the baseline
 # Rebuilds the n=140 estimation sample and the two-way fixed-effects LSDV fit
@@ -298,13 +317,13 @@ V = XtX_inv @ meat @ XtX_inv
 se = np.sqrt(np.maximum(np.diag(V), 0.0))
 G, n, k = len(np.unique(grp)), X.shape[0], X.shape[1]
 se = se * np.sqrt(G / (G - 1) * (n - 1) / (n - k))
-check("ols.da_int.coef", b[1], -1.0815, 0.0005)
-check("ols.da_int.se", se[1], 0.3973, 0.0005)
-check("ols.da_int.t", b[1] / se[1], -2.7222, 0.005)
-check("ols.int_burden.coef", b[2], -2.5532, 0.0005)
-check("ols.impair.coef", b[3], -1.0375, 0.0005)
-check("ols.int_burden.se", se[2], 0.8589, 0.001)
-check("ols.impair.se", se[3], 0.0134, 0.0002)
+check("ols.da_int.coef", b[1], -1.1483, 0.0005)
+check("ols.da_int.se", se[1], 0.4660, 0.0005)
+check("ols.da_int.t", b[1] / se[1], -2.4643, 0.005)
+check("ols.int_burden.coef", b[2], -2.4483, 0.0005)
+check("ols.impair.coef", b[3], -1.0426, 0.0005)
+check("ols.int_burden.se", se[2], 0.9372, 0.001)
+check("ols.impair.se", se[3], 0.0114, 0.0002)
 
 # ====================================================== coefficient vs -1
 m1 = read_csv("stage5_minus1_n140.csv")
@@ -322,9 +341,9 @@ check("appa.rows", len(ap), 12)
 r4 = ap[(ap.design.astype(str) == "(4)") & (ap["var"] == "da_int")]
 check("appa.n140.rows", len(r4), 1)
 if len(r4):
-    check("appa.da_int.coef", r4.coef.iloc[0], -1.0815, 0.0005)
-    check("appa.da_int.se_cr1", r4.se_cr1.iloc[0], 0.3973, 0.0005)
-    check("appa.da_int.p_boot", r4.p_boot.iloc[0], 0.0)
+    check("appa.da_int.coef", r4.coef.iloc[0], -1.148, 0.0005)
+    check("appa.da_int.se_cr1", r4.se_cr1.iloc[0], 0.466, 0.0005)
+    check("appa.da_int.p_boot", r4.p_boot.iloc[0], 0.001, 0.0005)
 check("appa.n_col", ap.n.iloc[0], 140)
 
 # ============================================================== RQ3
@@ -351,6 +370,46 @@ check("rq3.fee.n", rq3_val("酬金占营收", "年度记录", "n"), 78)
 check("rq3.fee.median_pct", rq3_val("酬金占营收", "年度记录", "中位数%"), 0.0101, 0.00005)
 check("rq3.fee.mean_pct", rq3_val("酬金占营收", "年度记录", "均值%"), 0.0343, 0.00005)
 check("rq3.fee.max_pct", rq3_val("酬金占营收", "年度记录", "最大%"), 0.8646, 0.00005)
+
+# ================================================= Section 5.2 (clean tables)
+# Incremental R2 of the four deduction ratios in the continuous model (n=138),
+# the binary divergence model (n=146) and the 20x5 repeated-CV fold AUCs
+# (100 folds).  These three tables are written by
+# code/estimation/stage5_part2_clean_revised.py.
+ci = read_csv("clean_cont_incremental.csv").set_index("spec")
+check("clean.cont.rows", len(ci), 4)
+c0 = ci.loc["M0_untouched"]
+check("clean.cont.n", c0["n"], 138)
+check("clean.cont.r2_rev", c0["r2_rev"], 0.018451, 5e-7)
+check("clean.cont.r2_both", c0["r2_both"], 0.108598, 5e-7)
+check("clean.cont.delta_r2", c0["delta_r2"], 0.090147, 5e-7)
+check("clean.cont.delta_adj_r2", c0["delta_adj_r2"], 0.063599, 5e-7)
+check("clean.cont.partial_F", c0["partial_F"], 3.337287, 5e-6)
+check("clean.cont.df2", c0["df2"], 132)
+check("clean.cont.partial_p", c0["partial_p"], 0.012234, 5e-7)
+check("clean.cont.p_winsor_5_95", ci.loc["M1_winsor_5_95", "partial_p"], 0.008641, 5e-7)
+check("clean.cont.p_winsor_1_99", ci.loc["M2_winsor_1_99", "partial_p"], 0.054896, 5e-7)
+
+cb = read_csv("clean_binary_summary.csv").iloc[0]
+check("clean.bin.n", cb["n"], 146)
+check("clean.bin.n_divergent", cb["n_divergent_D"], 37)
+check("clean.bin.pseudo_r2_rev", cb["pseudo_r2_rev"], 0.178844, 5e-7)
+check("clean.bin.pseudo_r2_both", cb["pseudo_r2_both"], 0.191646, 5e-7)
+check("clean.bin.lr_chi2", cb["lr_chi2"], 2.116016, 5e-6)
+check("clean.bin.lr_p", cb["lr_p"], 0.714431, 5e-7)
+check("clean.bin.cv_auc_rev", cb["cv_auc_rev"], 0.858815, 5e-7)
+check("clean.bin.cv_auc_both", cb["cv_auc_both"], 0.798525, 5e-7)
+check("clean.bin.cv_auc_burdens", cb["cv_auc_burdens"], 0.495806, 5e-7)
+check("clean.bin.paired_diff", cb["paired_diff_mean"], -0.060290, 5e-7)
+check("clean.bin.paired_t", cb["paired_t"], -8.453543, 5e-6)
+check("clean.bin.n_folds", cb["n_folds"], 100)
+
+cv = read_csv("clean_cv_auc_folds.csv")
+check("clean.cv.rows", len(cv), 100)
+check("clean.cv.mean_auc_rev", cv["auc_rev"].mean(), cb["cv_auc_rev"], 5e-7)
+check("clean.cv.mean_auc_both", cv["auc_both"].mean(), cb["cv_auc_both"], 5e-7)
+check("clean.cv.mean_auc_burdens", cv["auc_burdens"].mean(), cb["cv_auc_burdens"], 5e-7)
+check("clean.cv.mean_diff", cv["auc_diff_both_minus_rev"].mean(), cb["paired_diff_mean"], 5e-7)
 
 # ============================================================ package digest
 # A standalone package ships SHA256SUMS.txt and MANIFEST.json; a git checkout

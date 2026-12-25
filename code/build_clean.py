@@ -1,26 +1,26 @@
 # -*- coding: utf-8 -*-
-r"""阶段 0 清洁面板重建：data/fin_panel.csv -> data/fin_panel_clean.csv。
+r"""Stage 0: rebuild the clean panel, data/fin_panel.csv -> data/fin_panel_clean.csv.
 
-两步（与 worklog 中的 F1 / F2 一致，只是把「年报文本层回源」的裁决固化成台账）：
+Two steps (the F1 / F2 passes recorded in the worklog, with the "re-source to the annual-report text layer" adjudication frozen into two ledgers):
 
-  F1 营业收入：data/stage0_revenue_audit.csv（226 行，每公司-年一行）
-       列 revenue_clean / pdf_total_revenue / pdf_source / adjudication
-       -> revenue 改为统一口径「合并利润表 营业总收入」，total_revenue 同口径，
-          原始值留在 revenue_orig，来源记 rev_source，裁决记 rev_audit_status
+  F1 operating revenue: data/stage0_revenue_audit.csv (226 rows, one per firm-year)
+       columns revenue_clean / pdf_total_revenue / pdf_source / adjudication
+       -> revenue is restated on a uniform basis (consolidated income statement, total operating revenue); total_revenue uses the same basis,
+          the raw value stays in revenue_orig, the source in rev_source, the adjudication in rev_audit_status
 
-  F2 分子与关键科目：data/stage0_numerator_ledger.csv（1130 行 = 226 × 5）
-       5 个科目 net_profit / np_parent / int_exp / asset_imp / credit_imp
-       -> new_value 为裁决后数值，src 为来源标签（fin / pdf / fin_manual /
+  F2 numerator and key line items: data/stage0_numerator_ledger.csv (1130 rows = 226 x 5)
+       5 items: net_profit / np_parent / int_exp / asset_imp / credit_imp
+       -> new_value is the adjudicated figure, src is the source tag (fin / pdf / fin_manual /
           fin_text_confirmed / manual_override / missing），
-          逐行标记 num_fix_flag；asset_imp、credit_imp 统一为绝对额（损失金额）
+          every row carries num_fix_flag; asset_imp and credit_imp are stored as absolute amounts (loss magnitudes)
 
-为什么用台账：裁决依据是 300+ 份年报 PDF 的文本层（data/text/*.txt），
-年报原文不能再分发，所以把逐格裁决结果落成两张 CSV 随仓库发布，
-使 fin_panel_clean.csv 可以在没有年报原文的情况下逐字节复现。
+Why ledgers: the adjudication rests on the text layer of 300+ annual-report PDFs (data/text/*.txt).
+The reports themselves cannot be redistributed, so the cell-by-cell adjudication is published
+as two CSVs with the repository, so that fin_panel_clean.csv can be reproduced byte for byte without them.
 
-用法：
-  python code/build_clean.py            # 重建并与仓库内 data/fin_panel_clean.csv 比对
-  python code/build_clean.py --write    # 另外覆盖写回 data/fin_panel_clean.csv
+Usage:
+  python code/build_clean.py            # rebuild and compare with the shipped data/fin_panel_clean.csv
+  python code/build_clean.py --write    # also overwrite data/fin_panel_clean.csv
 """
 import os
 import sys

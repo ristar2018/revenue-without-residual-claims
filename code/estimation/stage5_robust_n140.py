@@ -8,7 +8,7 @@ excluded, da_int aligned with rq2_decomp): n=140, G=17.
 Part 1  Supplementary-regression robustness
         baseline (n=140) | leave-one-firm-out (17 fits) | period split
         2015-2018 / 2019-2024 | drop 2022 | drop 300144 & 000430 | add capex_int
-        | all-tier sample
+        | all-tier sample (wide dropna and strict complete-case)
 Part 2  Incremental explanatory content (growth of net profit on revenue growth,
         plus the four burdens), A-level sample with 603099/2022 excluded.
 
@@ -157,7 +157,7 @@ def main() -> int:
     say("\n== all-tier sample ==")
     h2 = pd.read_csv(DATA / "h2_panel.csv", dtype={"code": str, "year": int})
     rq = pd.read_csv(DATA / "rq2_decomp.csv", dtype={"code": str, "year": int})
-    h2 = h2.merge(rq[["code", "year", "da_int"]].rename(columns={"da_int": "da_rq"}),
+    h2 = h2.merge(rq[["code", "year", "da_int", "complete"]].rename(columns={"da_int": "da_rq"}),
                   on=["code", "year"], how="left")
     h2["da_int"] = h2["da_rq"].fillna(h2["da_int"])
     h2 = h2.dropna(subset=["net_margin"] + MAIN).copy()
@@ -172,6 +172,13 @@ def main() -> int:
     h2b = h2[~((h2.code == "603099") & (h2.year == 2022))].reset_index(drop=True)
     rs = fit(h2b, tag="all_tier_excl_603099_2022")
     say(f"  n={len(h2b)} G={h2b.code.nunique()}  " + "  ".join(
+        f"{r['var']}={r['coef']:+.3f}(t={r['t']:+.2f},p={r['p_normal']:.3f})" for r in rs))
+    _rows += rs
+
+    say("\n== all-tier sample, strict complete-case (rq2_decomp.complete == True) ==")
+    h2c = h2[h2.complete == True].reset_index(drop=True)
+    rs = fit(h2c, tag="all_tier_complete")
+    say(f"  n={len(h2c)} G={h2c.code.nunique()}  " + "  ".join(
         f"{r['var']}={r['coef']:+.3f}(t={r['t']:+.2f},p={r['p_normal']:.3f})" for r in rs))
     _rows += rs
 

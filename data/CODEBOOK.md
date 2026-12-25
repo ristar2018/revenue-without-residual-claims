@@ -1,7 +1,7 @@
 # Codebook
 
-Inventory of the 47 CSV files in `data/`. Each block gives the shape of the file, the
-script that writes it, whether it is part of the current (v2) analysis, and the type and
+Inventory of the 51 CSV files in `data/`. Each block gives the shape of the file, the
+script that writes it, whether it is part of the current (v3) analysis, and the type and
 number of missing values of every column. `docs/CODING_MANUAL.md` defines the categorical
 values, `docs/MISSING_DATA.md` the missing-data typology.
 
@@ -11,21 +11,27 @@ code, `year` the reporting year. `tier` classifies operating scope: A = the firm
 the scenic area directly, B = partial or indirect operating exposure, C = travel services
 without direct scenic operation.
 
-Status: **current** = used by the v2 analysis or documentation; **v1.6 leftover** = produced
-only by the earlier deposit and kept for the record, read by no v2 script; **retired** =
-an earlier sample version (n = 141 or 157), superseded by the n = 140 files and cited
-nowhere in the manuscript.
+Status: **current** = used by the v3 analysis or documentation; **v1.6 leftover** = produced
+only by the earlier deposit and kept for the record, read by no current script; **n = 141
+sample** = written or read by a script in this deposit that does not apply the 603099/2022
+exclusion (`h2_op_layer.py`, `h2_robust.py`, `stage2_supplement.py`), superseded by the
+n = 140 files and cited nowhere in the manuscript; **retired** = an earlier sample version
+with no writer in this deposit.
 
 ## Index
 
 | File | Rows | Columns | Status | Writer |
 |---|---:|---:|---|---|
 | `cashflow_panel.csv` | 311 | 12 | v1.6 leftover | code/parse_cashflow.py |
+| `clean_binary_summary.csv` | 1 | 19 | current | code/estimation/stage5_part2_clean_revised.py |
+| `clean_cont_incremental.csv` | 4 | 11 | current | code/estimation/stage5_part2_clean_revised.py |
+| `clean_cv_auc_folds.csv` | 100 | 5 | current | code/estimation/stage5_part2_clean_revised.py |
 | `contract_amount_check.csv` | 40 | 9 | v1.6 leftover | not deposited (`tools/check_amounts.py` in the working tree) |
 | `contract_fee_panel.csv` | 45 | 6 | v1.6 leftover | code/contract_summary.py |
 | `contract_protocols.csv` | 39 | 11 | current | code/contract_summary.py |
 | `contract_table_totals.csv` | 31 | 8 | v1.6 leftover | not deposited (`tools/table_bbox6.py` in the working tree) |
 | `contract_terms_v4.csv` | 99 | 18 | current | code/finalize_contract4.py (with code/add_text_contracts.py, code/patch_pricing_notes_20261125.py) |
+| `depreciation_verified_base.csv` | 226 | 25 | current | not deposited (working-tree reconciliation script); read by code/estimation/rq2_decomp.py |
 | `divergence_event_match.csv` | 200 | 22 | current | code/estimation/stage1_event_bridge.py |
 | `event_accounting_bridge.csv` | 98 | 22 | current | code/estimation/stage1_event_bridge.py |
 | `event_accounting_summary.csv` | 4 | 15 | current | code/estimation/stage1_event_bridge.py |
@@ -36,12 +42,12 @@ nowhere in the manuscript.
 | `fin_panel_clean.csv` | 226 | 40 | current | code/build_clean.py |
 | `fin_vs_em.csv` | 120 | 8 | v1.6 leftover | code/verify_fin.py |
 | `h2_miss_sensitivity.csv` | 2 | 13 | v1.6 leftover | not deposited (`tools/miss_typology.py` in the working tree) |
-| `h2_op_layer.csv` | 18 | 16 | retired (superseded) | code/estimation/h2_op_layer.py |
+| `h2_op_layer.csv` | 18 | 16 | n = 141 sample | code/estimation/h2_op_layer.py |
 | `h2_panel.csv` | 226 | 16 | current | not deposited (`tools/build_h2.py` in the working tree); read by code/estimation/stage2_supplement.py and stage5_robust_n140.py |
-| `h2_results.csv` | 37 | 9 | retired (superseded) | code/estimation/h2_op_layer.py |
-| `h2_robust.csv` | 31 | 8 | retired (superseded) | code/estimation/h2_robust.py |
+| `h2_results.csv` | 37 | 9 | n = 141 sample | not deposited (no writer in this deposit); read as the cross-check reference by code/estimation/h2_op_layer.py |
+| `h2_robust.csv` | 31 | 8 | n = 141 sample | code/estimation/h2_robust.py |
 | `h2_sample_flow.csv` | 6 | 5 | current | not deposited (`tools/miss_typology.py` in the working tree) |
-| `incremental_r2.csv` | 6 | 24 | retired (superseded) | not deposited (`tools/incremental_r2.py` in the working tree) |
+| `incremental_r2.csv` | 6 | 24 | retired | not deposited (written by the withdrawn v1.6 `incremental_r2.py`); no writer in this deposit |
 | `level_sign.csv` | 8 | 8 | current | not deposited (`tools/level_sign.py` in the working tree) |
 | `mgmt_summary.csv` | 120 | 6 | v1.6 leftover | code/parse_mgmt.py (with code/extract_mgmt.py) |
 | `miss_rowclass.csv` | 225 | 5 | current | not deposited (`tools/miss_typology.py` in the working tree) |
@@ -50,22 +56,22 @@ nowhere in the manuscript.
 | `panel_annual_2015_2025_v2.csv` | 264 | 13 | current | code/build_panel2.py |
 | `pdf_manifest.csv` | 325 | 15 | v1.6 leftover | code/collect_w1.py |
 | `rq1_stats.csv` | 4 | 12 | current | code/rq1_stats.py |
-| `rq2_by_firm.csv` | 17 | 9 | v1.6 leftover | not deposited (`tools/rq2_decomp.py` in the working tree, withdrawn from the deposit) |
-| `rq2_decomp.csv` | 225 | 13 | current | not deposited (`tools/rq2_decomp.py` in the working tree); read and checked by code/estimation/stage2_supplement.py |
-| `rq2_loss_years.csv` | 67 | 14 | v1.6 leftover | not deposited (`tools/rq2_decomp.py` in the working tree, withdrawn from the deposit) |
-| `rq2_summary.csv` | 11 | 9 | v1.6 leftover | not deposited (`tools/rq2_decomp.py` in the working tree, withdrawn from the deposit) |
+| `rq2_by_firm.csv` | 17 | 9 | current | code/estimation/rq2_decomp.py |
+| `rq2_decomp.csv` | 225 | 13 | current | code/estimation/rq2_decomp.py; read and checked by code/estimation/stage2_supplement.py |
+| `rq2_loss_years.csv` | 67 | 14 | current | code/estimation/rq2_decomp.py |
+| `rq2_summary.csv` | 11 | 9 | current | code/estimation/rq2_decomp.py |
 | `rq3_descriptive.csv` | 66 | 4 | current | code/rq3_stats.py |
 | `rq3_protocols.csv` | 39 | 9 | current | code/rq3_stats.py |
 | `stage0_numerator_ledger.csv` | 1130 | 11 | current | not deposited (`tools/make_numerator_ledger.py` in the working tree); read by code/build_clean.py |
 | `stage0_revenue_audit.csv` | 226 | 14 | current | not deposited (stage-0 revenue audit script in the working tree); read by code/build_clean.py |
 | `stage2_appendix_a_n140.csv` | 12 | 16 | current | code/estimation/stage2_final_n140.py |
-| `stage2_coef_vs_minus1.csv` | 3 | 10 | retired (superseded) | code/estimation/stage2_supplement.py |
+| `stage2_coef_vs_minus1.csv` | 3 | 10 | n = 141 sample | code/estimation/stage2_supplement.py |
 | `stage2_construction_audit.csv` | 22 | 2 | current | code/estimation/stage2_supplement.py |
 | `stage2_excl_603099.csv` | 3 | 13 | current | code/estimation/stage2_supplement.py |
 | `stage2_rq1_sensitivity.csv` | 12 | 6 | current | code/estimation/stage2_supplement.py |
 | `stage5_incremental_n140.csv` | 3 | 19 | current | code/estimation/stage5_robust_n140.py |
-| `stage5_minus1_n140.csv` | 3 | 10 | current | not deposited (regenerated during the v2 revision) |
-| `stage5_robust_n140.csv` | 79 | 10 | current | code/estimation/stage5_robust_n140.py |
+| `stage5_minus1_n140.csv` | 3 | 10 | current | not deposited (regenerated during an earlier revision; no writer in this deposit) |
+| `stage5_robust_n140.csv` | 82 | 10 | current | code/estimation/stage5_robust_n140.py |
 | `stats_manifest.csv` | 12 | 11 | v1.6 leftover | not deposited (`tools/collect_stats.py` in the working tree) |
 
 ## `cashflow_panel.csv`
@@ -88,6 +94,68 @@ Rows: 311. Columns: 12. Status: v1.6 leftover. Writer: code/parse_cashflow.py.
 | `am_ia_cf` | float64 | 1 |
 | `am_lt_cf` | float64 | 3 |
 | `disp_fa` | float64 | 182 |
+
+## `clean_binary_summary.csv`
+
+Section 5.2 clean re-estimation, binary divergence model: one row with the sample size, the number of divergent firm-years, the pseudo R-squared of the three logit specifications, the likelihood-ratio test, the cross-validated AUCs (revenue only, both, burdens only) and the paired per-fold difference (mean, 95% CI, t, p over 100 folds).
+
+Rows: 1. Columns: 19. Status: current. Writer: code/estimation/stage5_part2_clean_revised.py.
+
+| Column | Type | Missing |
+|---|---|---:|
+| `n` | int64 | 0 |
+| `n_divergent_D` | int64 | 0 |
+| `base_rate` | float64 | 0 |
+| `pseudo_r2_rev` | float64 | 0 |
+| `pseudo_r2_both` | float64 | 0 |
+| `pseudo_r2_burdens_only` | float64 | 0 |
+| `lr_chi2` | float64 | 0 |
+| `lr_df` | int64 | 0 |
+| `lr_p` | float64 | 0 |
+| `cv_auc_rev` | float64 | 0 |
+| `cv_auc_both` | float64 | 0 |
+| `cv_auc_burdens` | float64 | 0 |
+| `paired_diff_mean` | float64 | 0 |
+| `paired_diff_ci95_lo` | float64 | 0 |
+| `paired_diff_ci95_hi` | float64 | 0 |
+| `paired_t_df` | int64 | 0 |
+| `paired_t` | float64 | 0 |
+| `paired_p` | float64 | 0 |
+| `n_folds` | int64 | 0 |
+
+## `clean_cont_incremental.csv`
+
+Section 5.2 clean re-estimation, continuous model: OLS of the adjusted margin on revenue growth alone, on the four deduction ratios alone and on both, under three winsorisation choices (untouched, 5-95, 1-99), with R-squared, adjusted R-squared, incremental delta R-squared, the partial F statistic and its p value.
+
+Rows: 4. Columns: 11. Status: current. Writer: code/estimation/stage5_part2_clean_revised.py.
+
+| Column | Type | Missing |
+|---|---|---:|
+| `spec` | str | 0 |
+| `n` | int64 | 0 |
+| `r2_rev` | float64 | 0 |
+| `r2_both` | float64 | 0 |
+| `r2_burdens_only` | float64 | 0 |
+| `delta_r2` | float64 | 0 |
+| `delta_adj_r2` | float64 | 0 |
+| `partial_F` | float64 | 0 |
+| `df1` | int64 | 0 |
+| `df2` | float64 | 0 |
+| `partial_p` | float64 | 0 |
+
+## `clean_cv_auc_folds.csv`
+
+Per-fold AUCs behind the paired difference in `clean_binary_summary.csv`: 20 repeats of stratified 5-fold cross-validation (100 folds, seed 20261112), AUC of the revenue-only, both and burdens-only models and the fold difference between the first two.
+
+Rows: 100. Columns: 5. Status: current. Writer: code/estimation/stage5_part2_clean_revised.py.
+
+| Column | Type | Missing |
+|---|---|---:|
+| `fold` | int64 | 0 |
+| `auc_rev` | float64 | 0 |
+| `auc_both` | float64 | 0 |
+| `auc_burdens` | float64 | 0 |
+| `auc_diff_both_minus_rev` | float64 | 0 |
 
 ## `contract_amount_check.csv`
 
@@ -185,6 +253,40 @@ Rows: 99. Columns: 18. Status: current. Writer: code/finalize_contract4.py (with
 | `parse_flag` | str | 0 |
 | `channel` | str | 0 |
 | `pct_same_type` | float64 | 94 |
+
+## `depreciation_verified_base.csv`
+
+Verified fixed-asset depreciation per firm-year: the depreciation charge read from the fixed-asset note, the right-of-use depreciation, the prior-year fixed-asset and right-of-use balances, the roll-forward reconciliation difference, the year-on-year change and the group the row was audited under. It is the documented basis of the D&A burden in the decomposition.
+
+Rows: 226. Columns: 25. Status: current. Writer: not deposited (working-tree reconciliation script); read by code/estimation/rq2_decomp.py.
+
+| Column | Type | Missing |
+|---|---|---:|
+| `code` | int64 | 0 |
+| `year` | int64 | 0 |
+| `dep_fa_x` | float64 | 1 |
+| `am_ia_cf` | float64 | 1 |
+| `am_lt_cf` | float64 | 1 |
+| `dep_fa_fixed_asset_verified` | float64 | 1 |
+| `fa_prev` | float64 | 2 |
+| `dep_rou_verified` | float64 | 1 |
+| `rou_prev` | float64 | 2 |
+| `rou_merged` | float64 | 1 |
+| `ia_cur` | float64 | 1 |
+| `lt_cur` | float64 | 6 |
+| `np_cur` | float64 | 1 |
+| `np_prev` | float64 | 3 |
+| `note` | str | 98 |
+| `grp` | str | 0 |
+| `np_exp` | float64 | 1 |
+| `np_rel_diff` | float64 | 1 |
+| `prev_fa_cur` | float64 | 25 |
+| `prev_year` | float64 | 24 |
+| `prev_rou_cur` | float64 | 25 |
+| `fa_roll_reldiff` | float64 | 27 |
+| `fa_roll_absdiff` | float64 | 27 |
+| `yoy_change` | float64 | 26 |
+| `dep_fa_y` | float64 | 1 |
 
 ## `divergence_event_match.csv`
 
@@ -417,7 +519,7 @@ Rows: 120. Columns: 8. Status: v1.6 leftover. Writer: code/verify_fin.py.
 
 ## `h2_miss_sensitivity.csv`
 
-v1.6 zero-fill sensitivity: baseline drop-missing against setting T1 and T2 items to zero. Not used in v2, which drops incomplete firm-years instead; the only items counted as zero are the two impairment lines (see `docs/MISSING_DATA.md`).
+v1.6 zero-fill sensitivity: baseline drop-missing against setting T1 and T2 items to zero. Not used in the current analysis, which drops incomplete firm-years instead; the only items counted as zero are the two impairment lines (see `docs/MISSING_DATA.md`).
 
 Rows: 2. Columns: 13. Status: v1.6 leftover. Writer: not deposited (`tools/miss_typology.py` in the working tree).
 
@@ -441,7 +543,7 @@ Rows: 2. Columns: 13. Status: v1.6 leftover. Writer: not deposited (`tools/miss_
 
 Retired operating-layer regressions (n = 141 era), superseded by stage2_appendix_a_n140.csv and stage5_robust_n140.csv.
 
-Rows: 18. Columns: 16. Status: retired (superseded). Writer: code/estimation/h2_op_layer.py.
+Rows: 18. Columns: 16. Status: n = 141 sample. Writer: code/estimation/h2_op_layer.py.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -491,7 +593,7 @@ Rows: 226. Columns: 16. Status: current. Writer: not deposited (`tools/build_h2.
 
 Retired main H2 regressions (n = 141 era). Superseded by stage2_appendix_a_n140.csv.
 
-Rows: 37. Columns: 9. Status: retired (superseded). Writer: code/estimation/h2_op_layer.py.
+Rows: 37. Columns: 9. Status: n = 141 sample. Writer: not deposited (no writer in this deposit); read as the cross-check reference by code/estimation/h2_op_layer.py.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -509,7 +611,7 @@ Rows: 37. Columns: 9. Status: retired (superseded). Writer: code/estimation/h2_o
 
 Retired robustness grid (n = 141 era). Superseded by stage5_robust_n140.csv.
 
-Rows: 31. Columns: 8. Status: retired (superseded). Writer: code/estimation/h2_robust.py.
+Rows: 31. Columns: 8. Status: n = 141 sample. Writer: code/estimation/h2_robust.py.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -540,7 +642,7 @@ Rows: 6. Columns: 5. Status: current. Writer: not deposited (`tools/miss_typolog
 
 Retired incremental explanatory content table (n = 138 era, with the cross-validated AUC columns). Superseded by stage5_incremental_n140.csv.
 
-Rows: 6. Columns: 24. Status: retired (superseded). Writer: not deposited (`tools/incremental_r2.py` in the working tree).
+Rows: 6. Columns: 24. Status: retired. Writer: not deposited (written by the withdrawn v1.6 `incremental_r2.py`); no writer in this deposit.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -715,7 +817,7 @@ Rows: 4. Columns: 12. Status: current. Writer: code/rq1_stats.py.
 
 Firm-level means of the decomposition (17 firms).
 
-Rows: 17. Columns: 9. Status: v1.6 leftover. Writer: not deposited (`tools/rq2_decomp.py` in the working tree, withdrawn from the deposit).
+Rows: 17. Columns: 9. Status: current. Writer: code/estimation/rq2_decomp.py.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -733,7 +835,7 @@ Rows: 17. Columns: 9. Status: v1.6 leftover. Writer: not deposited (`tools/rq2_d
 
 The accounting decomposition, one row per usable firm-year: revenue, net margin, adjusted margin, minority interests, interest burden, impairment burden, D&A intensity, the missing-item flag, the identity check and the completeness flag.
 
-Rows: 225. Columns: 13. Status: current. Writer: not deposited (`tools/rq2_decomp.py` in the working tree); read and checked by code/estimation/stage2_supplement.py.
+Rows: 225. Columns: 13. Status: current. Writer: code/estimation/rq2_decomp.py; read and checked by code/estimation/stage2_supplement.py.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -755,7 +857,7 @@ Rows: 225. Columns: 13. Status: current. Writer: not deposited (`tools/rq2_decom
 
 Subset of the decomposition for the firm-years where parent profit fell, with the gross deduction total.
 
-Rows: 67. Columns: 14. Status: v1.6 leftover. Writer: not deposited (`tools/rq2_decomp.py` in the working tree, withdrawn from the deposit).
+Rows: 67. Columns: 14. Status: current. Writer: code/estimation/rq2_decomp.py.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -778,7 +880,7 @@ Rows: 67. Columns: 14. Status: v1.6 leftover. Writer: not deposited (`tools/rq2_
 
 Pooled and tier means of the decomposition.
 
-Rows: 11. Columns: 9. Status: v1.6 leftover. Writer: not deposited (`tools/rq2_decomp.py` in the working tree, withdrawn from the deposit).
+Rows: 11. Columns: 9. Status: current. Writer: code/estimation/rq2_decomp.py.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -895,7 +997,7 @@ Rows: 12. Columns: 16. Status: current. Writer: code/estimation/stage2_final_n14
 
 Retired test of each burden coefficient against -1 (n = 141 era). Superseded by stage5_minus1_n140.csv.
 
-Rows: 3. Columns: 10. Status: retired (superseded). Writer: code/estimation/stage2_supplement.py.
+Rows: 3. Columns: 10. Status: n = 141 sample. Writer: code/estimation/stage2_supplement.py.
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -990,7 +1092,7 @@ Rows: 3. Columns: 19. Status: current. Writer: code/estimation/stage5_robust_n14
 
 Test of each burden coefficient against -1 at n = 140: the coefficient, b + 1, the t statistic, the normal, t(16) and wild-bootstrap p values.
 
-Rows: 3. Columns: 10. Status: current. Writer: not deposited (regenerated during the v2 revision).
+Rows: 3. Columns: 10. Status: current. Writer: not deposited (regenerated during an earlier revision; no writer in this deposit).
 
 | Column | Type | Missing |
 |---|---|---:|
@@ -1009,7 +1111,7 @@ Rows: 3. Columns: 10. Status: current. Writer: not deposited (regenerated during
 
 Table 4 robustness grid at n = 140 (79 rows): baseline, leave-one-firm-out, period splits, subsamples, alternative definitions and the pooled specification, each with coefficient, standard error, t, the three p values and the sample size.
 
-Rows: 79. Columns: 10. Status: current. Writer: code/estimation/stage5_robust_n140.py.
+Rows: 82. Columns: 10. Status: current. Writer: code/estimation/stage5_robust_n140.py.
 
 | Column | Type | Missing |
 |---|---|---:|

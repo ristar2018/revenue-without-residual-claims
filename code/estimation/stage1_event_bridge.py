@@ -1,29 +1,29 @@
 # -*- coding: utf-8 -*-
 """
-阶段 1：事件级金额分解（RQ2 主贡献证据链）
+Stage 1: event-level decomposition in monetary amounts (the main RQ2 evidence chain)
 
-口径（写死）：
-  1. 事件 = 相邻年度对 (code, year-1) -> (code, year)，要求 year - year_l == 1。
-  2. 背离事件（divergence）：d_revenue > 0 且 d_np_parent < 0（归母净利润金额变化，不用利润率）。
-     对照事件（aligned_growth）：d_revenue > 0 且 d_np_parent >= 0。
-  3. 金额恒等式（逐事件闭合，容差 1e-6 元）：
+Definitions (fixed):
+  1. Event = adjacent year pair (code, year-1) -> (code, year) with year - year_l == 1.
+  2. Divergence event: d_revenue > 0 and d_np_parent < 0 (change in net profit attributable to parent, in amounts, not in margins).
+     Control event (aligned_growth): d_revenue > 0 and d_np_parent >= 0.
+  3. Amount identity (closed for every event, tolerance 1e-6 yuan):
         d_np_parent = d_adj - d_minority - d_interest - d_impair - d_da
-     其中（金额 = 对应利润率 × 当年营业收入，来自 rq2_decomp.csv）
+     where (amount = the corresponding margin x revenue of that year, from rq2_decomp.csv)
         np_parent_amt = net_margin * revenue
         adj_amt       = adj_margin * revenue
         minority_amt  = minority * revenue
         interest_amt  = int_burden * revenue
         impair_amt    = impair * revenue
         da_amt        = da_int * revenue
-  4. 匹配：两年均 complete==True 才进入事件样本。
-        matched_A2      = 两年 tier 均为 A 且两年 complete
-        matched_alltier = 两年 complete 但非全 A
-        unmatched       = 任一年 complete==False（原因取该年 flag）
-  5. 输出：
-        data/divergence_event_match.csv    全部相邻年度对 + 事件类型 + 匹配状态
-        data/event_accounting_bridge.csv   匹配事件的金额级分解
-        data/event_match_coverage.csv      匹配覆盖与未匹配原因
-        data/event_accounting_summary.csv  背离 vs 其他收入增长事件的分支均值/中位数
+  4. Matching: both years must have complete==True to enter the event sample.
+        matched_A2      = both years tier A and both complete
+        matched_alltier = both years complete but not all-A
+        unmatched       = either year complete==False (reason taken from that year's flag)
+  5. Output:
+        data/divergence_event_match.csv    all adjacent year pairs + event type + match status
+        data/event_accounting_bridge.csv   amount-level decomposition of the matched events
+        data/event_match_coverage.csv      matching coverage and reasons for non-matching
+        data/event_accounting_summary.csv  branch means / medians, divergence vs other revenue-growth events
 """
 import os
 import pandas as pd
@@ -70,7 +70,7 @@ def build():
     m["residual"] = m["d_np_parent"] - (m["d_adj"] - m["d_minority"] - m["d_interest"]
                                         - m["d_impair"] - m["d_da"])
 
-    # 事件类型
+    # event type
     def etype(r):
         if not np.isfinite(r["d_revenue"]) or r["d_revenue"] <= 0:
             return "revenue_decline_or_flat"
@@ -79,7 +79,7 @@ def build():
     m["rev_growth"] = m["d_revenue"] > 0
     m["divergence"] = m["event_type"] == "divergence"
 
-    # 匹配状态
+    # match status
     def mstat(r):
         if r["event_type"] == "revenue_decline_or_flat":
             return "not_applicable"
@@ -106,10 +106,10 @@ def build():
 
 def main():
     m = build()
-    # 闭合检查（所有相邻对都必须闭合，不只匹配样本）
+    # closure check (every adjacent pair must close, not only the matched sample)
     mx = float((m["residual"].abs() / m["revenue"]).max())
     if mx > 1e-9:
-        raise SystemExit("金额恒等式不闭合：max|resid|/revenue=%.3e" % mx)
+        raise SystemExit("amount identity does not close: max|resid|/revenue=%.3e" % mx)
 
     keep = ["code", "year", "tier", "tier_l", "revenue", "revenue_l", "d_revenue",
             "np_parent_amt", "np_parent_amt_l", "d_np_parent", "net_margin", "net_margin_l",
@@ -128,7 +128,7 @@ def main():
           [c + "_pct_lrev" for c in ["d_adj", "d_minority", "d_interest", "d_impair", "d_da"]]
     s[out].to_csv(D("data", "event_accounting_bridge.csv"), index=False, encoding="utf-8-sig")
 
-    # 覆盖与未匹配原因
+    # coverage and reasons for non-matching
     cov = []
     cov.append(dict(step="S0_consecutive_pairs", n=len(m), note="相邻年度对（year-year_l==1）"))
     cov.append(dict(step="S1_revenue_growth", n=int(m["rev_growth"].sum()), note="d_revenue>0"))
@@ -140,20 +140,20 @@ def main():
     cov.append(dict(step="S7_matched_A2_aligned", n=int(((s["event_type"] == "aligned_growth") & (s["match_status"] == "matched_A2")).sum()), note="两年 tier A 且 complete"))
     pd.DataFrame(cov).to_csv(D("data", "event_match_coverage.csv"), index=False, encoding="utf-8-sig")
 
-    # 未匹配原因明细
+    # detail of the non-matching reasons
     um = m[m["match_status"] == "unmatched_incomplete"].copy()
     rc = (um.groupby(["event_type", "match_reason"]).size().reset_index(name="n")
             .sort_values("n", ascending=False))
     rc.to_csv(D("data", "event_unmatched_reasons.csv"), index=False, encoding="utf-8-sig")
 
-    # 分支汇总：背离 vs 其他收入增长
+    # branch summary: divergence vs other revenue-growth events
     rows = []
     for et in ["divergence", "aligned_growth"]:
         x = s[s["event_type"] == et]
         for stat in ["mean", "median"]:
             r = dict(event_type=et, stat=stat, n=len(x))
             for c in ["d_revenue", "d_np_parent", "d_adj", "d_minority", "d_interest", "d_impair", "d_da"]:
-                r[c] = getattr(x[c], stat)() / 1e8  # 亿元
+                r[c] = getattr(x[c], stat)() / 1e8  # RMB 100 million
             for c in ["d_adj_pct_lrev", "d_minority_pct_lrev", "d_interest_pct_lrev",
                       "d_impair_pct_lrev", "d_da_pct_lrev"]:
                 r[c] = getattr(x[c], stat)()
@@ -165,7 +165,7 @@ def main():
     print(pd.DataFrame(cov).to_string(index=False))
     print("\n== unmatched reasons (top) ==")
     print(rc.head(12).to_string(index=False))
-    print("\n== summary (亿元 / 占上年营收%) ==")
+    print("\n== summary (RMB 100 million / % of prior-year revenue) ==")
     print(sm.round(2).to_string(index=False))
     print("\nmax|resid|=%.3e" % mx)
 
